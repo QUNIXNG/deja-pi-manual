@@ -1,44 +1,73 @@
 # deja-pi-manual
 
+Pi 扩展：只提供手动 `/deja` 搜索命令的历史检索入口，**不做任何自动召回**。
 
-- 当前：`v0.1.0`
-- 最新：`v0.1.0`（[Releases](https://github.com/QUNIXNG/deja-pi-manual/releases)）
-一个只提供手动 `/deja` 搜索命令的 Pi 扩展。
+历史索引、存储与检索能力来自上游 [vshulcz/deja-vu](https://github.com/vshulcz/deja-vu)。本仓库不是它的替代品，也不是独立实现——只是把「搜过去的会话」这件事，接到 Pi 的一个手动命令上。
 
-**历史索引、搜索程序与核心能力来自上游项目 [vshulcz/deja-vu](https://github.com/vshulcz/deja-vu)。本仓库不是 deja-vu 的替代品或独立实现，只是本机 Pi 的手动搜索入口。**
+## 为什么另做一个
+
+上游的自动接入会在每轮请求前检索历史并注入提示词。这在长时间连续工作时很有用，但代价是：
+
+- 每轮都付一次检索 + 注入的 token；
+- 注入内容与当前任务无关时，会稀释真正重要的上下文；
+- 什么时候该查历史，往往只有人知道——「上次那个 400 报错是怎么解的」是人的记忆先触发。
+
+所以这里把触发权完全交回给人：不注册钩子、不注入提示词、不改工具结果。想查就 `/deja`，不想查就一次都不花。
 
 ## 与上游默认接入的区别
 
-- 只注册 `/deja <关键词>` 命令。
-- 不注册自动召回钩子。
-- 不在每轮提示词或工具结果中自动注入历史。
-- 调用本机 deja 的 `search --no-embed`，使用本地索引搜索。
+| | 本扩展 | 上游默认接入 |
+|---|---|---|
+| 注册内容 | 只有 `/deja <关键词>` 命令 | 命令 + 自动召回钩子 |
+| 每轮 token 开销 | 0 | 每轮检索 + 注入 |
+| 检索时机 | 用户显式调用 | 每轮请求前 |
+| 检索命令 | `deja search --no-embed -- <query>` | 视配置 |
 
-## 先安装上游 deja-vu
+## 先装上游
 
-请按上游项目说明安装并建立索引：
+本扩展只是外壳，`deja` 可执行文件必须来自上游：
 
 https://github.com/vshulcz/deja-vu
 
-本扩展会依次尝试环境变量 `DEJA_BIN`、PATH 中的 `deja`、`~/.local/bin/deja`，以及 `@vshulcz/deja-vu-<平台>-<架构>` 包内的程序。
+按上游说明安装并建立索引（首次索引会读取已有会话历史）。
 
 ## 安装本扩展
 
-将 `deja.ts` 放到：
-
-```text
-~/.pi/agent/extensions/deja.ts
+```bash
+pi install git:github.com/QUNIXNG/deja-pi-manual
 ```
 
-重新加载扩展后，使用：
+或者手工把 `deja.ts` 放进 `~/.pi/agent/extensions/` 后 `/reload`。
 
-```text
-/deja 要查找的文件、命令、报错或历史操作
-```
-
-例如：
+## 用法
 
 ```text
 /deja GROUP_DISABLED
 /deja pi-lens 升级
+/deja astra tmp_path
 ```
+
+参数就是自然语言关键词，可以是文件名、命令、报错片段、或对某次操作的描述。输出直接显示在通知里；没匹配到会明确说「历史中没有匹配」。
+
+## 可执行文件查找顺序
+
+1. `DEJA_BIN` 环境变量；
+2. `PATH` 里的 `deja`（Windows 为 `deja.exe`）；
+3. `~/.local/bin/deja`；
+4. `@vshulcz/deja-vu-<平台>-<架构>` 包内的可执行文件。
+
+都找不到时命令会报错，不会静默失败。
+
+## 环境要求
+
+- Pi / PiDeck 扩展运行环境。
+- 已安装并索引过的上游 `deja-vu`。
+- 单次检索超时 120 s、输出上限 4 MB。
+
+## 版本
+
+当前 `v0.1.1`。见 [Releases](https://github.com/QUNIXNG/deja-pi-manual/releases)。
+
+## 许可
+
+本仓库未声明许可证；`deja-vu` 的授权以上游仓库为准。

@@ -1,6 +1,6 @@
 {
   "name": "deja-pi-manual",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Manual /deja history search using vshulcz/deja-vu, without automatic recall.",
