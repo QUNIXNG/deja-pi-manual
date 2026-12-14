@@ -43,7 +43,11 @@ Or copy `deja.ts` into `~/.pi/agent/extensions/` and run `/reload`.
 /deja GROUP_DISABLED
 /deja pi-lens upgrade
 /deja astra tmp_path
+/deja status
+/deja -- status
 ```
+
+`/deja status` shows the CLI version and path without searching history. To search for the word `status`, use `/deja -- status`. Searches run asynchronously.
 
 The argument is free text: a filename, a command, an error fragment, or a description of what you were doing. Results are shown as a notification; when nothing matches it says so explicitly instead of failing silently.
 
@@ -52,7 +56,7 @@ The argument is free text: a filename, a command, an error fragment, or a descri
 1. `DEJA_BIN`;
 2. `deja` on `PATH` (`deja.exe` on Windows);
 3. `~/.local/bin/deja`;
-4. the binary shipped in `@vshulcz/deja-vu-<platform>-<arch>`.
+4. the binary shipped in `@vshulcz/deja-vu-<platform>-<arch>`, resolved first from this extension and then from Pi’s npm directory (`~/.pi/agent/npm` by default; `PI_CODING_AGENT_DIR` overrides its parent).
 
 If none is found the command reports an error.
 
@@ -64,7 +68,7 @@ If none is found the command reports an error.
 
 ## Version
 
-Current `v0.1.1`. See [Releases](https://github.com/QUNIXNG/deja-pi-manual/releases).
+Current `v0.1.2`. See [Releases](https://github.com/QUNIXNG/deja-pi-manual/releases).
 
 ## License
 

@@ -45,7 +45,11 @@ pi install git:github.com/QUNIXNG/deja-pi-manual
 /deja GROUP_DISABLED
 /deja pi-lens 升级
 /deja astra tmp_path
+/deja status
+/deja -- status
 ```
+
+`/deja status` 只显示 CLI 版本和实际路径，不搜索历史。要搜索单词 `status`，用 `/deja -- status`。搜索在后台异步执行。
 
 参数就是自然语言关键词，可以是文件名、命令、报错片段、或对某次操作的描述。输出直接显示在通知里；没匹配到会明确说「历史中没有匹配」。
 
@@ -54,7 +58,7 @@ pi install git:github.com/QUNIXNG/deja-pi-manual
 1. `DEJA_BIN` 环境变量；
 2. `PATH` 里的 `deja`（Windows 为 `deja.exe`）；
 3. `~/.local/bin/deja`；
-4. `@vshulcz/deja-vu-<平台>-<架构>` 包内的可执行文件。
+4. `@vshulcz/deja-vu-<平台>-<架构>` 包内的可执行文件。先从扩展所在目录解析，再从 Pi 的 npm 目录解析（默认 `~/.pi/agent/npm`，可用 `PI_CODING_AGENT_DIR` 指定其父目录）。
 
 都找不到时命令会报错，不会静默失败。
 
@@ -66,7 +70,7 @@ pi install git:github.com/QUNIXNG/deja-pi-manual
 
 ## 版本
 
-当前 `v0.1.1`。见 [Releases](https://github.com/QUNIXNG/deja-pi-manual/releases)。
+当前 `v0.1.2`。见 [Releases](https://github.com/QUNIXNG/deja-pi-manual/releases)。
 
 ## 许可
 

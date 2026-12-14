@@ -1,13 +1,14 @@
 // 只提供手动 /deja 搜索，不注册任何自动召回或工具结果注入钩子。
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { accessSync, constants, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
-const require = createRequire(import.meta.url);
+const run = promisify(execFile);
 
-function resolveDeja(): string {
+export function resolveDeja(): string {
   const exe = process.platform === "win32" ? "deja.exe" : "deja";
   const platform = process.platform === "win32" ? "windows" : process.platform;
   const arch = process.arch === "x64" ? "amd64" : process.arch;
@@ -21,9 +22,13 @@ function resolveDeja(): string {
     else candidates.push(...fromPath(name));
   }
   candidates.push(...fromPath(exe), join(homedir(), ".local", "bin", exe));
-  try {
-    candidates.push(require.resolve(`@vshulcz/deja-vu-${platform}-${arch}/bin/${exe}`));
-  } catch {}
+  // Git 扩展和 Pi 管理的 npm 包位于不同目录。
+  const agent = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
+  for (const base of [import.meta.url, resolve(agent, "npm", "package.json")]) {
+    try {
+      candidates.push(createRequire(base).resolve(`@vshulcz/deja-vu-${platform}-${arch}/bin/${exe}`));
+    } catch { /* 可选平台包未安装 */ }
+  }
   for (const candidate of candidates) {
     try {
       accessSync(candidate, constants.X_OK);
@@ -41,21 +46,24 @@ export default function (pi: any) {
     handler: async (args: string, ctx: any) => {
       const query = (args || "").trim();
       if (!query) {
-        ctx.ui.notify("用法：/deja <要查找的文件、命令、报错或历史操作>", "info");
+        ctx.ui.notify("用法：/deja <要查找的文件、命令、报错或历史操作>；/deja status 检查版本和路径", "info");
         return;
       }
       try {
-        const output = execFileSync(resolveDeja(), ["search", "--no-embed", "--", query], {
+        const bin = resolveDeja();
+        const status = query === "status";
+        const term = query.startsWith("-- ") ? query.slice(3) : query;
+        const { stdout, stderr } = await run(bin, status ? ["--version"] : ["search", "--no-embed", "--", term], {
           windowsHide: true,
           encoding: "utf8",
-          timeout: 120000,
+          timeout: status ? 5000 : 120000,
           maxBuffer: 4 * 1024 * 1024,
-          stdio: ["ignore", "pipe", "pipe"],
-        }).trim();
-        ctx.ui.notify(output || `历史中没有匹配：${query}`, "info");
+        });
+        const output = status ? (stdout || stderr).trim() + "\n" + bin : stdout.trim();
+        ctx.ui.notify(output || `历史中没有匹配：${term}`, "info");
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        ctx.ui.notify(`deja 搜索失败：${message}`, "error");
+        ctx.ui.notify(`deja 执行失败：${message}`, "error");
       }
     },
   });
