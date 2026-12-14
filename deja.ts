@@ -1,9 +1,9 @@
 // 只提供手动 /deja 搜索，不注册任何自动召回或工具结果注入钩子。
 import { execFileSync } from "node:child_process";
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
 
@@ -11,26 +11,28 @@ function resolveDeja(): string {
   const exe = process.platform === "win32" ? "deja.exe" : "deja";
   const platform = process.platform === "win32" ? "windows" : process.platform;
   const arch = process.arch === "x64" ? "amd64" : process.arch;
-  const candidates = [
-    process.env.DEJA_BIN || "",
-    exe,
-    join(homedir(), ".local", "bin", exe),
-  ];
+  const dirs = (process.env.PATH || "").split(delimiter).filter(Boolean);
+  const fromPath = (name: string) => dirs.map(dir => resolve(dir.replace(/^"(.*)"$/, "$1"), name));
+  const candidates: string[] = [];
+  const override = process.env.DEJA_BIN;
+  if (override) {
+    const name = process.platform === "win32" && !/\.exe$/i.test(override) ? override + ".exe" : override;
+    if (/[\\/]/.test(name)) candidates.push(resolve(name));
+    else candidates.push(...fromPath(name));
+  }
+  candidates.push(...fromPath(exe), join(homedir(), ".local", "bin", exe));
   try {
     candidates.push(require.resolve(`@vshulcz/deja-vu-${platform}-${arch}/bin/${exe}`));
   } catch {}
   for (const candidate of candidates) {
-    if (!candidate) continue;
-    if (candidate.includes("/") || candidate.includes("\\")) {
-      try {
-        accessSync(candidate, constants.X_OK);
-      } catch {
-        continue;
-      }
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      continue;
     }
-    return candidate;
   }
-  return exe;
+  throw new Error("找不到可执行的 deja，请安装 deja-vu 或设置 DEJA_BIN");
 }
 
 export default function (pi: any) {
